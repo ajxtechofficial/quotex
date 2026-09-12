@@ -45,8 +45,8 @@ Node.js 20.9 is required by Next.js 16. The application uses a local SQLite data
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/your-username/quotexjournal.git
-   cd quotexjournal
+   git clone https://github.com/ajxtechofficial/quotex.git
+   cd quotex
    ```
 
 2. Install dependencies:
@@ -81,6 +81,30 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Post-Windows Reinstall Quickstart
+
+After reinstalling Windows, open PowerShell and run:
+
+```powershell
+git clone https://github.com/ajxtechofficial/quotex.git
+cd quotex
+npm install
+Copy-Item .env.example .env
+npx prisma generate
+npx prisma db push
+npm run dev
+```
+
+The `Copy-Item` command creates the local `.env` file from the safe template. Restore any private environment values manually; never commit `.env`.
+
+Before wiping the old Windows installation, manually copy these private files to a secure USB drive or backup:
+
+- `.env` or `.env.local`, if present, including any private database URLs, tokens, or API keys.
+- `prisma/dev.db` (and any other `*.db`, `*.sqlite`, or `*.sqlite3` file) if you need to preserve local journal data.
+- Any private CSV exports or other local files containing trade, payment, or personal information.
+
+These files are intentionally ignored by Git and cannot be restored by cloning the repository.
 
 For a production build:
 
