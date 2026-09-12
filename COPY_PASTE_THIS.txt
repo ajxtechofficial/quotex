@@ -1,0 +1,73 @@
+════════════════════════════════════════════════════════════════════════════════
+                      TRADEQUEST - QUICK SETUP INSTRUCTIONS
+════════════════════════════════════════════════════════════════════════════════
+
+YOUR APPLICATION IS COMPLETE AND READY TO RUN!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ STEP-BY-STEP INSTRUCTIONS
+
+1. CLOSE PowerShell (if open)
+   └─ The PowerShell has execution restrictions that block npm
+   
+2. OPEN Command Prompt
+   └─ Press: Windows Key + R
+   └─ Type:  cmd
+   └─ Press: Enter
+
+3. COPY & PASTE THIS COMMAND:
+
+   cd c:\Users\AJxTECH\Desktop\fyp\quotexjournal && node setup.js && npm run dev
+
+4. PRESS ENTER AND WAIT (2-3 minutes)
+
+5. WHEN YOU SEE "Ready in X.Xs", OPEN YOUR BROWSER:
+   └─ http://localhost:3000
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✨ WHAT YOU'LL SEE
+
+  ✓ Database setup messages
+  ✓ "✅ Setup Complete!"
+  ✓ "▲ Next.js 16.3.3"
+  ✓ "✓ Ready in X.Xs"
+  ✓ Beautiful TradeQuest dashboard
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📤 UPLOAD YOUR QUOTEX TRADES
+
+  1. Click "UPLOAD" tab
+  2. Drag & drop your Quotex CSV file
+  3. Click "Upload Trades"
+  4. View your analytics in HOME, JOURNAL, and ANALYTICS tabs!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⚠️  IMPORTANT NOTES
+
+• Use Command Prompt, NOT PowerShell
+• Keep the Command Prompt window open (the server keeps running there)
+• If you close it, the app stops
+• To stop the server, press: Ctrl + C in Command Prompt
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+❓ ISSUES?
+
+If port 3000 is already in use:
+  npm run dev -- -p 3001
+  Then open: http://localhost:3001
+
+For detailed help:
+  • READ_ME_FIRST.md
+  • FINAL_SETUP.md
+  • CMD_INSTRUCTIONS.md
+
+════════════════════════════════════════════════════════════════════════════════
+
+That's it! Your professional trading journal is about to change your trading. 🚀
+
+════════════════════════════════════════════════════════════════════════════════

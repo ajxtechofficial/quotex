@@ -1,0 +1,49 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Trade {
+  id            String   @id @default(cuid())
+  assetPair     String   // e.g., "EUR/USD"
+  direction     String   // "Up" or "Down"
+  entryPrice    Float
+  exitPrice     Float
+  amount        Float    // Initial stake
+  income        Float    // Profit/Loss
+  profitRate    Float    // Win percentage (e.g., 77)
+  openTime      DateTime
+  closeTime     DateTime
+  duration      Int      // Duration in seconds
+  result        String   // "WIN" or "LOSS"
+  quotexId      String   @unique // ID from Quotex CSV
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([openTime])
+  @@index([assetPair])
+  @@index([result])
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  transactionId String   @unique // e.g. "128356035", "127822720"
+  type          String   // "Deposit" or "Withdrawal"
+  amount        Float    // e.g. 60.00, 128.50
+  paymentSystem String   // e.g. "Binance Pay"
+  status        String   @default("Successed")
+  date          DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([date])
+  @@index([type])
+}
+

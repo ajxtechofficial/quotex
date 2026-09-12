@@ -1,0 +1,16 @@
+{
+  "version": "5.0.0",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "version": "5.0.0",
+      "description": "init",
+      "reason": "Init",
+      "rolled_back_at": null,
+      "rolled_back_by_migration": null,
+      "applied_steps_count": 1,
+      "started_at": "2026-08-29T21:31:46.258Z",
+      "finished_at": "2026-08-29T21:31:46.259Z"
+    }
+  ]
+}

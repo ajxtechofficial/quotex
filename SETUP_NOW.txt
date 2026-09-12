@@ -1,0 +1,81 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║                      🚀 TRADEQUEST SETUP - FINAL STEP                       ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+YOUR APP IS BUILT AND READY! Just 3 steps to get running...
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP 1️⃣ - OPEN COMMAND PROMPT
+────────────────────────────
+⚠️  IMPORTANT: Use Command Prompt, NOT PowerShell!
+
+  1. Press: Windows Key + R
+  2. Type:  cmd
+  3. Press: Enter
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP 2️⃣ - RUN THIS ONE COMMAND
+──────────────────────────────
+Copy and paste this entire line into Command Prompt:
+
+╔──────────────────────────────────────────────────────────────────────────╗
+║ cd c:\Users\AJxTECH\Desktop\fyp\quotexjournal && node setup.js &&      ║
+║ npm run dev                                                             ║
+╚──────────────────────────────────────────────────────────────────────────╝
+
+Press ENTER and wait...
+
+You should see:
+  ✓ Database setup messages
+  ✓ "Setup Complete!"
+  ✓ "Ready in X.Xs" from Next.js
+  ✓ "Local: http://localhost:3000"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP 3️⃣ - OPEN YOUR BROWSER
+────────────────────────────
+Go to: http://localhost:3000
+
+📊 Your TradeQuest dashboard is now live!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ SUCCESS CHECKLIST
+────────────────────
+After running the command, you should see:
+
+  ☐ No "PSSecurityException" or error messages
+  ☐ Setup messages (database, migrations)
+  ☐ "▲ Next.js 16.3.3" message
+  ☐ "✓ Ready in X.Xs" message
+  ☐ Browser shows TradeQuest UI
+  ☐ 4 navigation tabs visible (HOME, JOURNAL, ANALYTICS, UPLOAD)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📤 NEXT: UPLOAD YOUR QUOTEX TRADES
+────────────────────────────────────
+1. Click the "UPLOAD" tab
+2. Drag and drop (or select) your Quotex CSV file
+3. Click "Upload Trades"
+4. View your analysis! 📊
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+❓ HELP
+─────
+If you get stuck, see:
+
+  READ_ME_FIRST.md     ← Quick troubleshooting
+  FINAL_SETUP.md       ← Detailed guide & alternatives
+  CMD_INSTRUCTIONS.md  ← Command Prompt help
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🎉 That's all you need to do!
+Your professional trading journal is about to change your trading game.
+
+Happy Trading! 📈💹
