@@ -38,45 +38,129 @@ export interface ParsedPayment {
   date: Date;
 }
 
-export function parseCSV(csvData: string): Promise<ParsedTrade[]> {
-  return new Promise<ParsedTrade[]>((resolve, reject) => {
-    Papa.parse<QuotexRow>(csvData, {
+export const MAX_CSV_FILE_SIZE = 500 * 1024;
+export const MAX_CSV_ROWS = 5_000;
+
+export class CsvValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "CsvValidationError";
+  }
+}
+
+export interface CsvParseResult {
+  trades: ParsedTrade[];
+  rejectedRows: number;
+}
+
+const REQUIRED_HEADERS = [
+  "Info",
+  "Profit",
+  "ID",
+  "Open time",
+  "Open Price",
+  "Close Time",
+  "Close Price",
+  "Type",
+  "Amount",
+  "Income",
+] as const;
+
+function parseFiniteNumber(value: string, field: string): number {
+  const normalized = value.trim().replace("%", "");
+  if (!normalized) {
+    throw new CsvValidationError(`Missing ${field}`);
+  }
+
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed)) {
+    throw new CsvValidationError(`Invalid ${field}`);
+  }
+
+  return parsed;
+}
+
+export function parseCSV(csvData: string): Promise<CsvParseResult> {
+  return new Promise<CsvParseResult>((resolve, reject) => {
+    if (!csvData.trim()) {
+      reject(new CsvValidationError("CSV file is empty"));
+      return;
+    }
+
+    Papa.parse<QuotexRow>(csvData.replace(/^\uFEFF/, ""), {
       header: true,
       skipEmptyLines: true,
       complete: (results) => {
         try {
-          const trades: ParsedTrade[] = results.data
-            .filter((row) => row.ID && row.Info)
-            .map((row) => {
+          if (results.errors.length > 0) {
+            throw new CsvValidationError("CSV contains malformed rows");
+          }
+
+          const headers = results.meta.fields?.map((field) => field.replace(/^\uFEFF/, "")) ?? [];
+          if (!REQUIRED_HEADERS.every((header) => headers.includes(header))) {
+            throw new CsvValidationError("CSV headers do not match the Quotex export format");
+          }
+
+          if (results.data.length > MAX_CSV_ROWS) {
+            throw new CsvValidationError(`CSV exceeds the ${MAX_CSV_ROWS.toLocaleString()} row limit`);
+          }
+
+          const trades: ParsedTrade[] = [];
+          let rejectedRows = 0;
+
+          for (const row of results.data) {
+            try {
+              const quotexId = row.ID?.trim();
+              const assetPair = row.Info?.trim();
+              const direction = row.Type?.trim();
+              if (!quotexId || !assetPair || !direction) {
+                throw new CsvValidationError("Missing required trade fields");
+              }
+
               const openTime = new Date(row["Open time"]);
               const closeTime = new Date(row["Close Time"]);
-              const duration = Math.round(
-                (closeTime.getTime() - openTime.getTime()) / 1000
-              );
+              if (!Number.isFinite(openTime.getTime()) || !Number.isFinite(closeTime.getTime()) || closeTime < openTime) {
+                throw new CsvValidationError("Invalid trade dates");
+              }
 
-              const amount = parseFloat(row.Amount) || 0;
-              const payout = Number(row.Income);
-              const income = Number.isFinite(payout) ? payout : 0;
+              const amount = parseFiniteNumber(row.Amount, "amount");
+              const income = parseFiniteNumber(row.Income, "income");
+              const entryPrice = parseFiniteNumber(row["Open Price"], "entry price");
+              const exitPrice = parseFiniteNumber(row["Close Price"], "exit price");
+              const profitRate = parseFiniteNumber(row.Profit, "profit rate");
+              const duration = Math.round((closeTime.getTime() - openTime.getTime()) / 1000);
+              if (duration < 0) {
+                throw new CsvValidationError("Invalid trade duration");
+              }
+
               const netProfit = income - amount;
-              const result = netProfit > 0 ? "WIN" : netProfit === 0 ? "TIE" : "LOSS";
-
-              return {
-                assetPair: (row.Info || "Unknown").trim(),
-                direction: (row.Type || "Up").trim(),
-                entryPrice: parseFloat(row["Open Price"]) || 0,
-                exitPrice: parseFloat(row["Close Price"]) || 0,
+              trades.push({
+                assetPair,
+                direction,
+                entryPrice,
+                exitPrice,
                 amount,
                 income,
-                profitRate: parseFloat(row.Profit?.replace("%", "") || "0"),
+                profitRate,
                 openTime,
                 closeTime,
-                duration: duration >= 0 ? duration : 0,
-                result,
-                quotexId: row.ID.trim(),
-              };
-            });
+                duration,
+                result: netProfit > 0 ? "WIN" : netProfit === 0 ? "TIE" : "LOSS",
+                quotexId,
+              });
+            } catch (error) {
+              if (!(error instanceof CsvValidationError)) {
+                throw error;
+              }
+              rejectedRows++;
+            }
+          }
 
-          resolve(trades);
+          if (!trades.length) {
+            throw new CsvValidationError("CSV contains no valid trade records");
+          }
+
+          resolve({ trades, rejectedRows });
         } catch (error) {
           reject(error);
         }

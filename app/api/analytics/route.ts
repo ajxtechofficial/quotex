@@ -14,18 +14,23 @@ import {
   ParsedTrade,
   ParsedPayment,
 } from "@/lib/csvParser";
+import { requireApprovedUser } from "@/lib/auth";
+import { authErrorResponse } from "@/lib/api-auth";
 
 export async function GET(request: NextRequest) {
   try {
+    const user = await requireApprovedUser();
     const { searchParams } = new URL(request.url);
     const startingBalance = parseFloat(searchParams.get("startingBalance") || "1000") || 1000;
     const timeframe = searchParams.get("timeframe") || "30d";
 
     const [trades, payments] = await Promise.all([
       prisma.trade.findMany({
+        where: { userId: user.id },
         orderBy: { openTime: "asc" },
       }),
       prisma.payment.findMany({
+        where: { userId: user.id },
         orderBy: { date: "asc" },
       }),
     ]);
@@ -87,6 +92,10 @@ export async function GET(request: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
+    const authResponse = authErrorResponse(error);
+    if (authResponse) {
+      return authResponse;
+    }
     console.error("Analytics error:", error);
     return NextResponse.json(
       { error: "Failed to calculate analytics" },

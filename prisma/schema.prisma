@@ -1,32 +1,74 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
-model Trade {
-  id            String   @id @default(cuid())
-  assetPair     String   // e.g., "EUR/USD"
-  direction     String   // "Up" or "Down"
-  entryPrice    Float
-  exitPrice     Float
-  amount        Float    // Initial stake
-  income        Float    // Profit/Loss
-  profitRate    Float    // Win percentage (e.g., 77)
-  openTime      DateTime
-  closeTime     DateTime
-  duration      Int      // Duration in seconds
-  result        String   // "WIN" or "LOSS"
-  quotexId      String   @unique // ID from Quotex CSV
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+enum UserRole {
+  ADMIN
+  MEMBER
+}
 
+enum UserStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum AccessRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  supabaseId   String?    @unique
+  email        String     @unique
+  name         String?
+  passwordHash String?
+  role         UserRole   @default(MEMBER)
+  status       UserStatus @default(PENDING)
+  traderId     String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  trades                 Trade[]
+  payments               Payment[]
+  accessRequests         AccessRequest[]
+  reviewedAccessRequests AccessRequest[] @relation("AccessRequestReviewer")
+  authoredStrategies      Strategy[]      @relation("StrategyAuthor")
+
+  @@index([status])
+  @@index([traderId])
+}
+
+model Trade {
+  id         String   @id @default(cuid())
+  userId     String
+  assetPair  String
+  direction  String
+  entryPrice Float
+  exitPrice  Float
+  amount     Float
+  income     Float
+  profitRate Float
+  openTime   DateTime
+  closeTime  DateTime
+  duration   Int
+  result     String
+  quotexId   String   @unique
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, openTime])
   @@index([openTime])
   @@index([assetPair])
   @@index([result])
@@ -34,16 +76,72 @@ model Trade {
 
 model Payment {
   id            String   @id @default(cuid())
-  transactionId String   @unique // e.g. "128356035", "127822720"
-  type          String   // "Deposit" or "Withdrawal"
-  amount        Float    // e.g. 60.00, 128.50
-  paymentSystem String   // e.g. "Binance Pay"
+  userId        String
+  transactionId String   @unique
+  type          String
+  amount        Float
+  paymentSystem String
   status        String   @default("Successed")
   date          DateTime
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, date])
   @@index([date])
   @@index([type])
 }
 
+model AccessRequest {
+  id              String              @id @default(cuid())
+  userId          String
+  traderId        String
+  status          AccessRequestStatus @default(PENDING)
+  rejectionReason String?
+  reviewedAt      DateTime?
+  reviewedBy      String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  user           User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewedByUser User? @relation("AccessRequestReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Strategy {
+  id             String   @id @default(cuid())
+  title          String
+  slug           String   @unique
+  description    String?
+  content        String
+  youtubeVideoId String?
+  authorId       String?
+  sortOrder      Int      @default(0)
+  published      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  author User? @relation("StrategyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([published, sortOrder])
+}
+
+model VipVideo {
+  id             String   @id @default(cuid())
+  title          String
+  description    String?
+  videoUrl       String
+  youtubeVideoId String?
+  thumbnailUrl   String?
+  sortOrder      Int      @default(0)
+  published      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([published, sortOrder])
+}

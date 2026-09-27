@@ -16,7 +16,18 @@ export function CSVUpload({ onUploadComplete, onNavigateToJournal }: UploadProps
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setSelectedFile(e.target.files[0]);
+      const file = e.target.files[0];
+      if (!file.name.toLowerCase().endsWith(".csv")) {
+        setSelectedFile(null);
+        setError("Please select a CSV file.");
+        return;
+      }
+      if (file.size >= 500 * 1024) {
+        setSelectedFile(null);
+        setError("File must be smaller than 500 KB.");
+        return;
+      }
+      setSelectedFile(file);
       setMessage("");
       setError("");
     }
@@ -66,7 +77,7 @@ export function CSVUpload({ onUploadComplete, onNavigateToJournal }: UploadProps
         return;
       }
 
-      setMessage(`✓ Successfully processed! ${data.trades?.length || 0} new trades imported.`);
+      setMessage(`✓ Successfully processed! ${data.importedCount || 0} new trades imported.`);
       setSelectedFile(null);
       (e.target as HTMLFormElement).reset();
 

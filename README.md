@@ -19,14 +19,14 @@ MyTabs is an analytics and record-keeping tool. It does not execute trades, mana
 - Search, filter, sort, paginate, and export journal records.
 - Log individual trades manually with calculated payout and profit data.
 - Configure starting balance, stake defaults, profit targets, and loss limits.
-- Run locally with SQLite and Prisma for simple, private data storage.
+- Use hosted PostgreSQL with Prisma migrations for persistent data storage.
 
 ## Built With
 
 - [Next.js 16](https://nextjs.org/) with the App Router and Turbopack
 - [React 19](https://react.dev/)
 - [TypeScript](https://www.typescriptlang.org/)
-- [Prisma](https://www.prisma.io/) with [SQLite](https://www.sqlite.org/)
+- [Prisma](https://www.prisma.io/) with [PostgreSQL](https://www.postgresql.org/)
 - [Recharts](https://recharts.org/) for data visualization
 - [Lucide React](https://lucide.dev/) for interface icons
 - [PapaParse](https://www.papaparse.com/) for CSV parsing
@@ -38,7 +38,7 @@ MyTabs is an analytics and record-keeping tool. It does not execute trades, mana
 - npm 10 or newer
 - A modern browser
 
-Node.js 20.9 is required by Next.js 16. The application uses a local SQLite database by default, so no external database service is required for development.
+Node.js 20.9 is required by Next.js 16. A PostgreSQL database is required for development and production.
 
 ## Installation
 
@@ -63,14 +63,26 @@ Node.js 20.9 is required by Next.js 16. The application uses a local SQLite data
 
    On macOS or Linux, use `cp .env.example .env` instead.
 
-4. Generate the Prisma client and create the SQLite schema:
+4. Set `DATABASE_URL` in `.env` to a PostgreSQL connection string, then generate the Prisma client:
 
    ```bash
    npx prisma generate
-   npx prisma db push
    ```
 
-   The local database is created at `prisma/dev.db`. It is intentionally ignored by Git because it contains local journal data.
+   Never commit `.env` or database credentials.
+
+5. Apply migrations:
+
+   ```bash
+   npx prisma migrate deploy
+   ```
+
+   The ownership migration requires every existing trade and payment to have an
+   owner. If this is an existing database with legacy unowned rows, create or
+   verify the intended admin owner, set `LEGACY_OWNER_USER_ID` to that admin's
+   Prisma ID, run `scripts/backfill-legacy-owner.ts` with a TypeScript runner,
+   and then run `npx prisma migrate deploy`. The backfill refuses to select an
+   owner implicitly and must never be replaced with an arbitrary member ID.
 
 ## Usage
 
@@ -92,19 +104,13 @@ cd quotex
 npm install
 Copy-Item .env.example .env
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
 npm run dev
 ```
 
 The `Copy-Item` command creates the local `.env` file from the safe template. Restore any private environment values manually; never commit `.env`.
 
-Before wiping the old Windows installation, manually copy these private files to a secure USB drive or backup:
-
-- `.env` or `.env.local`, if present, including any private database URLs, tokens, or API keys.
-- `prisma/dev.db` (and any other `*.db`, `*.sqlite`, or `*.sqlite3` file) if you need to preserve local journal data.
-- Any private CSV exports or other local files containing trade, payment, or personal information.
-
-These files are intentionally ignored by Git and cannot be restored by cloning the repository.
+Before wiping the old Windows installation, securely back up `.env` or `.env.local` and any private CSV exports. Never commit credentials or financial data.
 
 For a production build:
 
@@ -114,6 +120,12 @@ npm run start
 ```
 
 ## CSV Import Format
+
+CSV imports require an approved account and are processed in memory only. The
+server accepts files smaller than 500 KB and rejects files with more than
+5,000 data rows. Quotex export headers and required numeric/date fields are
+validated before insertion; malformed rows are rejected and duplicate global
+Quotex IDs are skipped. Uploaded CSV files are not stored.
 
 The importer expects the standard Quotex trade-history fields below. Column names are normalized by the parser, but the source export should contain equivalent information.
 
@@ -178,7 +190,7 @@ quotexjournal/
 
 ## Data and Privacy
 
-Trade and payment records are stored in the local SQLite database configured by `DATABASE_URL`. Do not commit `.env`, `.env.local`, `prisma/dev.db`, exports, or other files containing personal or financial information.
+Trade and payment records are stored in the PostgreSQL database configured by the server-only `DATABASE_URL`. Do not expose it through client-side environment variables, and do not commit `.env`, `.env.local`, exports, or other files containing personal or financial information.
 
 ## Contributing
 

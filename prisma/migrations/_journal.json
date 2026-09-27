@@ -1,6 +1,6 @@
 {
   "version": "5.0.0",
-  "dialect": "sqlite",
+  "dialect": "postgresql",
   "entries": [
     {
       "version": "5.0.0",

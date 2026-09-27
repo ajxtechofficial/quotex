@@ -7,22 +7,30 @@ echo "========================================"
 echo ""
 
 echo "[1/4] Installing dependencies..."
-npm install react-is
+npm install
 if [ $? -ne 0 ]; then
     echo "ERROR: Failed to install dependencies"
     exit 1
 fi
 
 echo ""
-echo "[2/4] Setting up database..."
-npx prisma db push --skip-generate
+echo "[2/4] Generating Prisma Client..."
+npx prisma generate
 if [ $? -ne 0 ]; then
-    echo "ERROR: Failed to setup database"
+    echo "ERROR: Failed to generate Prisma Client"
     exit 1
 fi
 
 echo ""
-echo "[3/4] Cleaning build cache..."
+echo "[3/4] Applying PostgreSQL migrations..."
+npx prisma migrate deploy
+if [ $? -ne 0 ]; then
+    echo "ERROR: Failed to apply PostgreSQL migrations"
+    exit 1
+fi
+
+echo ""
+echo "[4/4] Cleaning build cache..."
 rm -rf .next .turbo
 
 echo ""

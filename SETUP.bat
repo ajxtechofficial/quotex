@@ -16,27 +16,17 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-echo [1/5] Installing compatible Prisma version...
-call npm install prisma@6.19.0 @prisma/client@6.19.0
-if !errorlevel! neq 0 (
-    echo WARNING: Prisma update failed, continuing anyway...
-)
-
-echo.
-echo [2/5] Installing missing dependencies...
-call npm install react-is --save
+echo [1/4] Installing dependencies...
+call npm install
 if !errorlevel! neq 0 (
     echo.
-    echo ERROR: Failed to install react-is
-    echo Please try running this command manually:
-    echo   npm install react-is
-    echo.
+    echo ERROR: Failed to install dependencies
     pause
     exit /b 1
 )
 
 echo.
-echo [3/5] Generating Prisma Client...
+echo [2/4] Generating Prisma Client...
 call npx prisma generate
 if !errorlevel! neq 0 (
     echo.
@@ -49,26 +39,17 @@ if !errorlevel! neq 0 (
 )
 
 echo.
-echo [4/5] Setting up database...
-call npx prisma migrate dev --name init --skip-generate
+echo [3/4] Applying PostgreSQL migrations...
+call npx prisma migrate deploy
 if !errorlevel! neq 0 (
     echo.
-    echo WARNING: Database migration had issues. Trying db push...
-    call npx prisma db push --skip-generate
-    if !errorlevel! neq 0 (
-        echo ERROR: Failed to setup database
-        echo Please try running this command manually:
-        echo   npx prisma migrate dev --name init
-        echo Or:
-        echo   npx prisma db push
-        echo.
-        pause
-        exit /b 1
-    )
+    echo ERROR: Failed to apply PostgreSQL migrations
+    pause
+    exit /b 1
 )
 
 echo.
-echo [5/5] Clearing cache...
+echo [4/4] Clearing cache...
 if exist ".next" rmdir /s /q ".next" 2>nul
 if exist ".turbo" rmdir /s /q ".turbo" 2>nul
 
@@ -89,4 +70,3 @@ echo Starting dev server...
 call npm run dev
 
 pause
-

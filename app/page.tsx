@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { HomeOverview } from "@/components/HomeOverview";
 import { CSVUpload } from "@/components/CSVUpload";
 import { AnalyticsDashboard } from "@/components/AnalyticsDashboard";
@@ -31,6 +32,8 @@ import {
 } from "lucide-react";
 
 export default function Home() {
+  const router = useRouter();
+  const [accessChecked, setAccessChecked] = useState(false);
   const [active, setActive] = useState("HOME");
   const [refreshKey, setRefreshKey] = useState(0);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -44,8 +47,27 @@ export default function Home() {
   };
 
   useEffect(() => {
+    const checkAccess = async () => {
+      const response = await fetch("/api/auth/me");
+      if (!response.ok) {
+        router.replace("/login");
+        return false;
+      }
+      const { user } = await response.json();
+      if (user.role === "ADMIN") {
+        router.replace("/admin");
+        return false;
+      }
+      if (user.status !== "APPROVED") {
+        router.replace("/onboarding");
+        return false;
+      }
+      setAccessChecked(true);
+      return true;
+    };
     const fetchQuickStats = async () => {
       try {
+        if (!(await checkAccess())) return;
         const res = await fetch("/api/analytics");
         if (res.ok) {
           const data = await res.json();
@@ -56,7 +78,11 @@ export default function Home() {
       }
     };
     fetchQuickStats();
-  }, [refreshKey]);
+  }, [refreshKey, router]);
+
+  if (!accessChecked) {
+    return <main><p>Checking access status...</p></main>;
+  }
 
   return (
     <main className="site-shell">
