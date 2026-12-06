@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  outputFileTracingIncludes: {
+    "/*": ["./prisma/prod-ca-2021.crt"],
+  },
   experimental: {
     optimizePackageImports: ["recharts", "lucide-react"],
   },

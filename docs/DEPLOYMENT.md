@@ -35,8 +35,35 @@ In **Vercel → Project → Settings → Environment Variables**, choose **Produ
 
 In Supabase, use **Connect** to copy the URI variants for this project, and **Settings → API Keys** for the browser key. Keep database passwords and any service-role or secret API keys out of browser variables. Use [.env.example](../.env.example) to identify placeholders and preserve existing local environment files.
 
-- For `DATABASE_URL`, choose the shared **Transaction pooler** URI on port **6543**. Preserve its project-specific username and host. Percent-encode special characters in the password and add `pgbouncer=true&connection_limit=1&sslmode=require&sslaccept=strict` to the URI query. Start with one Prisma connection per function instance and monitor Supavisor utilization. [Supabase Prisma setup](https://supabase.com/docs/guides/database/prisma) · [Prisma 6 PostgreSQL options](https://www.prisma.io/docs/orm/v6/overview/databases/postgresql)
-- For `DIRECT_URL`, use **Direct connection** on port **5432** from an IPv6-capable migration machine, or **Session pooler** on port **5432** when the machine has IPv4 only. Use `sslmode=require&sslaccept=strict` with either URI. Use the same database and schema for both connections. The migration connection must be able to run DDL. The runtime Prisma identity must own the app tables or have equivalent authorized access under RLS. New app tables are owned by the role that creates them, so using the same existing database role for both connection modes preserves access. If the provider requires its CA, obtain it from Supabase Database Settings and configure the Prisma 6 trust options before retrying. [Supabase database connections](https://supabase.com/docs/guides/database/connecting-to-postgres) · [Prisma TLS troubleshooting](https://www.prisma.io/postgres/ssl-connection-error)
+### Configure the Prisma connections
+
+1. In Supabase project `hpsfetwsndmdsublsdqq`, open **Connect → Transaction pooler** and copy the shared pooler URI privately. Keep the displayed username, host, database and port **6543**. Insert the database password with any reserved characters percent-encoded once. Set the query string to the following value:
+
+   ```text
+   ?pgbouncer=true&connection_limit=1&sslmode=require&sslaccept=strict&sslcert=prod-ca-2021.crt
+   ```
+
+2. In **Vercel → Project → Settings → Environment Variables**, open `DATABASE_URL` for **Production**, set the complete URI as a **Sensitive** value and save. Enter it without surrounding quotes. The installed Prisma 6.19.0 engine resolves `sslcert=prod-ca-2021.crt` from the Prisma schema directory. The repository supplies the public CA in `prisma/prod-ca-2021.crt`, and `next.config.js` includes it in server output traces. Keep this variable server-only. Activate it with a separately authorized **new Production deployment of the commit containing the CA**. Check `/api/health` for HTTP 200 after deployment. [Prisma 6 PostgreSQL options](https://www.prisma.io/docs/orm/v6/overview/databases/postgresql) · [Vercel environment variables](https://vercel.com/docs/environment-variables)
+3. On the authorized migration machine, set `DIRECT_URL` privately from **Connect → Session pooler**, port **5432**, for the same project and database. Use the following query, replacing the path with the absolute path to the committed CA in that checkout (percent-encode special characters in the path). The existing migration role owns the app tables. Keep the runtime URI on the transaction pooler and the migration URI on the migration machine. [Supabase database connections](https://supabase.com/docs/guides/database/connecting-to-postgres)
+
+   ```text
+   ?sslmode=require&sslaccept=strict&sslcert=/absolute/path/to/prisma/prod-ca-2021.crt
+   ```
+
+The certificate comes from Supabase's official download. When Supabase rotates its CA, check the project's **Database → Settings → SSL Configuration → Download certificate**, verify the replacement, and test the new bundle before switching production. [Official Supabase CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt)
+
+### Enable TLS on the pooler-to-database connection
+
+1. Schedule an interruption window with the project owner. Check that each database client can reconnect with TLS. The two client-to-pooler connections above have been verified against production. Supabase can disconnect sessions when applying SSL enforcement.
+2. After separate approval, open **Supabase → project hpsfetwsndmdsublsdqq → Database → Settings → SSL Configuration**. Enable **Enforce SSL on incoming connections**, save, and confirm the change if prompted.
+3. Reconnect on **6543** and **5432** in fresh certificate-verified sessions. Run the query below in each session and confirm `ssl` is true and a TLS version is present. A dashboard SQL Editor session tests a different connection path. Verify the deployed app's health and sign-in after reconnecting. [Supabase SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement) · [Checking the pooler's TLS connection](https://supabase.com/kb/troubleshooting/pg_stat_ssl-shows-ssl-false-when-connecting-via-the-connection-pooler-59edc3)
+
+   ```sql
+   SELECT ssl, version FROM pg_stat_ssl WHERE pid = pg_backend_pid();
+   ```
+
+### Browser access to application data
+
 - Under **Integrations → Data API**, disable **Enable Data API** if this Supabase project serves this app alone. On a shared project, leave unrelated integrations in place and verify that browser roles cannot access the six MyTabs tables. Verify RLS is enabled with no policies that grant browser roles access, and review the grants. Also restrict access to `_prisma_migrations` if the Data API exposes its schema. MyTabs uses the Data API key for Auth and reads application records through Prisma. [Supabase Data API security](https://supabase.com/docs/guides/api/securing-your-api)
 
 ## 3. Configure Supabase Auth
@@ -47,6 +74,8 @@ In Supabase, use **Connect** to copy the URI variants for this project, and **Se
 4. For the existing **Google** provider, open its Supabase provider settings and copy the displayed callback URI, normally `https://PROJECT_REF.supabase.co/auth/v1/callback`. In the Google OAuth web client, add this exact URI to **Authorized redirect URIs** and add your Vercel origin to **Authorized JavaScript origins**. Put the Google Client ID and Client Secret in the Supabase Google provider settings. Verify the Google consent screen permits your intended users. [Supabase Google setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 
 ## 4. Apply the database migrations with approval
+
+All six committed migrations and the subsequent browser-role privilege cleanup have already been verified on production project `hpsfetwsndmdsublsdqq`. For a new or restored database, check the migration history and the application table grants separately. The privilege cleanup was an owner operation outside Prisma migration history. Its exact SQL and scope are recorded in [the project status](PROJECT_STATUS.md).
 
 Run the following from the reviewed branch on a trusted machine, with Node.js 22 and the two PostgreSQL variables supplied through a private environment. Keep migrations out of Vercel's build and run them only after the production target and backup have been approved.
 
