@@ -52,6 +52,34 @@ describe("application account provisioning", () => {
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
+  it("requires email confirmation before linking an existing user", async () => {
+    prisma.user.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: "legacy-user", supabaseId: null });
+
+    await expect(provisionApplicationUser(supabaseUser("supabase-a"))).rejects.toThrow("verified email");
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it("links a verified identity only while the existing account is unclaimed or linked to that identity", async () => {
+    prisma.user.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: "legacy-user", supabaseId: null });
+
+    await provisionApplicationUser({
+      ...supabaseUser("supabase-a"),
+      email_confirmed_at: "2026-01-01T00:00:00.000Z",
+    });
+
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: {
+        id: "legacy-user",
+        OR: [{ supabaseId: null }, { supabaseId: "supabase-a" }],
+      },
+      data: { supabaseId: "supabase-a" },
+    });
+  });
+
   it("creates a new member from the trusted Supabase identity", async () => {
     prisma.user.findUnique.mockResolvedValue(null);
     prisma.user.create.mockResolvedValue({ id: "user-new", role: "MEMBER", status: "PENDING" });

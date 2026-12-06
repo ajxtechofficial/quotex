@@ -6,6 +6,10 @@ const nextConfig = {
   },
   async headers() {
     return [
+      ...["/api/:path*", "/auth/callback"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
+      })),
       {
         source: "/(.*)",
         headers: [

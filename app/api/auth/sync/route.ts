@@ -25,8 +25,8 @@ export async function POST() {
         status: applicationUser.status,
       },
     });
-  } catch (error) {
-    console.error("Authentication sync failed:", error);
+  } catch {
+    console.error("Authentication sync failed");
     return NextResponse.json({ error: "Unable to synchronize user account" }, { status: 500 });
   }
 }

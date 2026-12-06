@@ -37,8 +37,15 @@ export async function provisionApplicationUser(supabaseUser: SupabaseUser) {
   }
 
   if (existingByEmail) {
+    if (!supabaseUser.email_confirmed_at) {
+      throw new Error("A verified email is required to link an existing user.");
+    }
+
     return prisma.user.update({
-      where: { id: existingByEmail.id },
+      where: {
+        id: existingByEmail.id,
+        OR: [{ supabaseId: null }, { supabaseId: supabaseUser.id }],
+      },
       data: { supabaseId: supabaseUser.id },
     });
   }

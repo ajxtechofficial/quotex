@@ -62,13 +62,14 @@ model Trade {
   closeTime  DateTime
   duration   Int
   result     String
-  quotexId   String   @unique
+  quotexId   String
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@unique([userId, quotexId])
   @@index([userId, openTime])
   @@index([openTime])
   @@index([assetPair])
@@ -78,7 +79,7 @@ model Trade {
 model Payment {
   id            String   @id @default(cuid())
   userId        String
-  transactionId String   @unique
+  transactionId String
   type          String
   amount        Float
   paymentSystem String
@@ -90,6 +91,7 @@ model Payment {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@unique([userId, transactionId])
   @@index([userId, date])
   @@index([date])
   @@index([type])

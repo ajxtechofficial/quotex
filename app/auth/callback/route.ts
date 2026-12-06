@@ -2,20 +2,23 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { provisionApplicationUser } from "@/lib/auth-provisioning";
 
+function callbackRedirect(path: string) {
+  return new NextResponse(null, { status: 307, headers: { Location: path } });
+}
+
 export async function GET(request: Request) {
-  const requestUrl = new URL(request.url);
-  const code = requestUrl.searchParams.get("code");
+  const code = new URL(request.url).searchParams.get("code");
 
   if (!code) {
-    return NextResponse.redirect(new URL("/login?error=oauth_callback_failed", requestUrl.origin));
+    return callbackRedirect("/login?error=oauth_callback_failed");
   }
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
-    console.error("OAuth callback failed:", error);
-    return NextResponse.redirect(new URL("/login?error=oauth_callback_failed", requestUrl.origin));
+    console.error("Authentication callback failed", error.code);
+    return callbackRedirect("/login?error=oauth_callback_failed");
   }
 
   const {
@@ -23,18 +26,17 @@ export async function GET(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.redirect(new URL("/login?error=oauth_user_missing", requestUrl.origin));
+    return callbackRedirect("/login?error=oauth_user_missing");
   }
 
   try {
     const applicationUser = await provisionApplicationUser(user);
-    return NextResponse.redirect(
-      new URL(applicationUser.role === "ADMIN" ? "/admin" : applicationUser.status === "APPROVED" ? "/" : "/onboarding", requestUrl.origin)
+    return callbackRedirect(
+      applicationUser.role === "ADMIN" ? "/admin" : applicationUser.status === "APPROVED" ? "/" : "/onboarding",
     );
-  } catch (provisioningError) {
-    console.error("OAuth user provisioning failed:", provisioningError);
+  } catch {
+    console.error("Authentication callback could not provision the application user");
     await supabase.auth.signOut();
-    return NextResponse.redirect(new URL("/login?error=account_sync_failed", requestUrl.origin));
+    return callbackRedirect("/login?error=account_sync_failed");
   }
-
 }
