@@ -27,3 +27,32 @@
 - The final lockfile passed clean npm installation, Prisma validation and generation, 29 tests, standalone TypeScript, and the production build on Node.js 22.23.5. Lint passed with six existing image warnings. The final production build passed 65 local HTTP checks including refreshed static-route cookies and no-store behavior. The health endpoint returned 200 against the local database and 503 against an unreachable connection. Test data and simulated Supabase Auth stayed on loopback.
 - Readiness is **ready with manual configuration required**. Configure the real Vercel and Supabase projects, get approval for the database backup and migration, then verify live email delivery, Google OAuth, the canonical HTTPS domain, and the acceptance checklist before onboarding members.
 - The deployment work is local to the Supabase branch. The pre-existing `next-env.d.ts` edit was preserved. No push, Vercel deployment, external settings change, or production migration was performed.
+
+## 2026-12-07 · Supabase production migration and verification
+
+- Rechecked the approved deployment branch at `90f25c3` and confirmed the intended PostgreSQL 17 primary, no application tables or conflicting enum names, and zero Auth users, Auth identities, or Storage objects. There were no existing application records to back up.
+- Applied the six approved, committed migrations using Prisma 6.19.0 `migrate deploy`. All six records are finished with matching SHA-256 checksums and no rollbacks. `migrate status` reports up to date and `migrate diff` found no differences against the committed schema. The per-member ledger indexes and pending-request partial unique index are valid. The old global ledger indexes are absent.
+- Confirmed RLS is active for `anon` and `authenticated` on `User`, `Trade`, `Payment`, `AccessRequest`, `Strategy`, and `VipVideo`. Neither browser role has `SELECT`, `INSERT`, `UPDATE`, or `DELETE` grants or row-access policies on those tables. Both roles retain direct `TRUNCATE`, `REFERENCES`, `TRIGGER`, and `MAINTAIN` grants on all six app tables and `_prisma_migrations`, and the migration owner's default grants on future public tables include the same privileges. RLS governs row access and leaves table-level maintenance privileges in place.
+- Verified certificate-checked connections through both Supavisor ports using the official Supabase CA, and Prisma Client read the migrated `User` table through the transaction pooler. The observed pooler-to-PostgreSQL sessions on both ports reported `pg_stat_ssl.ssl = false`. Client-side certificate checks cover the connection to the pooler. [Supabase pooler TLS guidance](https://supabase.com/kb/troubleshooting/pg_stat_ssl-shows-ssl-false-when-connecting-via-the-connection-pooler-59edc3)
+- Tested the proposed Vercel CA packaging in an isolated Next.js build. It bundled the CA in all 29 Prisma-dependent traces, and the local standalone health route returned 200 against the migrated database with strict TLS and the relative Prisma CA path.
+
+### Remaining production configuration
+
+1. With separate approval, revoke the observed browser-role grants on the seven application and migration tables. Run the default-privilege statement as the migration owner after confirming these project defaults are appropriate for future public tables. Recheck effective privileges for both roles afterward. The commands below are a proposed remediation and were not executed.
+
+   ```sql
+   REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN
+   ON TABLE public."User", public."Trade", public."Payment", public."AccessRequest",
+            public."Strategy", public."VipVideo", public."_prisma_migrations"
+   FROM anon, authenticated;
+
+   ALTER DEFAULT PRIVILEGES IN SCHEMA public
+   REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES FROM anon, authenticated;
+   ```
+
+2. In **Supabase → Database → Settings → SSL Configuration**, enable **Enforce SSL** after separate approval and schedule for connection interruption. Then reconnect to both pooler ports and verify `pg_stat_ssl.ssl = true` for the new PostgreSQL sessions. [Supabase SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)
+3. Add the official public Supabase CA as `prisma/prod-ca-2021.crt` in the deployment source. In the existing Next.js config, include it in the server trace with `outputFileTracingIncludes: { "/*": ["./prisma/prod-ca-2021.crt"] }`. The local rehearsal used standalone output to verify the trace. Vercel can use the existing Next.js preset and output configuration. [Official CA source](https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration/database-token-access-for-trusted-partners#step-4-connect) · [Next.js output file tracing](https://nextjs.org/docs/app/api-reference/config/next-config-js/output)
+4. In Vercel's **Production Environment Variables**, set sensitive `DATABASE_URL` to the project's shared transaction-pooler URI on port **6543**, with `pgbouncer=true&connection_limit=1&sslmode=require&sslaccept=strict&sslcert=prod-ca-2021.crt`. Prisma 6 resolves the relative CA path from `prisma/`. Use `sslcert` with the installed Prisma 6.19.0 engine. Keep `DIRECT_URL` on the authorized migration machine with the **5432** session URI and `sslmode=require&sslaccept=strict&sslcert=/absolute/path/to/prod-ca-2021.crt`. [Prisma 6 TLS parameters](https://www.prisma.io/docs/orm/v6/overview/databases/postgresql)
+5. After an authorized Vercel deployment, verify `/api/health` returns 200 and complete the live acceptance checks in the deployment runbook.
+
+Database migrations are complete. Production launch is pending the browser-role grant cleanup, SSL enforcement, strict Vercel TLS packaging, and live acceptance checks. This phase changed only the approved production schema and this local status document. The existing credentials file, application files, GitHub, Vercel, and Supabase security settings were preserved.
