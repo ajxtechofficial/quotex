@@ -73,3 +73,16 @@ Applied the approved SQL from the preceding entry to Supabase project `hpsfetwsn
 - All 29 automated tests passed after Prisma Client generation. An earlier concurrent test run started before generation and failed five authorization tests on missing generated enums. Lint completed with zero errors and six existing image warnings.
 - Checked the generated trace manifests. All 29 Prisma-dependent server traces included the certificate. The local production server, using the relative CA path and only the strict transaction-pooler database URL, returned HTTP 200 and a `no-store` cache directive on the health endpoint.
 - Deployment source is ready for manual configuration. The production pooler-to-PostgreSQL leg still needs SSL enforcement and a fresh TLS check on both ports. Publish and deploy the reviewed source when authorized, then complete real-domain sign-in and acceptance testing. Only the approved ACL change was applied externally.
+
+## 2026-12-07 · Supabase SSL enforcement verified
+
+The owner reported enabling SSL enforcement for project `hpsfetwsndmdsublsdqq` and updating the Production `DATABASE_URL` in Vercel. Fresh production connections on both shared Supavisor ports verified the pooler hostname and certificate with libpq `sslmode=verify-full` and the committed CA. A read-only query against `pg_stat_ssl` for the current backend confirmed encryption on both paths.
+
+| Pooler mode | Port | Pooler-to-PostgreSQL SSL | Protocol | Cipher |
+| --- | --- | --- | --- | --- |
+| Transaction | 6543 | true | TLS 1.3 | TLS_AES_256_GCM_SHA384 |
+| Session | 5432 | true | TLS 1.3 | TLS_AES_256_GCM_SHA384 |
+
+- The locally started production build connected through Prisma using the documented strict transaction-pooler URI and bundled CA. Its `/api/health` endpoint returned HTTP 200 with `{"status":"ok"}` and a `no-store` cache directive.
+- All six Prisma migrations were complete, with matching committed SHA-256 checksums and zero rollbacks. Prisma reported the history up to date and found zero differences between the live schema and the committed data model.
+- The database TLS launch blocker is resolved. The Vercel environment update is owner-reported. After authorized publication and deployment of the CA-bearing commit, verify health and the live authentication and member/admin flows on the production domain.
