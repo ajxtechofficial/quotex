@@ -34,11 +34,11 @@ MyTabs is an analytics and record-keeping tool. It does not execute trades, mana
 
 ## Prerequisites
 
-- Node.js 20.9 or newer
+- Node.js 22.x
 - npm 10 or newer
 - A modern browser
 
-Node.js 20.9 is required by Next.js 16. A PostgreSQL database is required for development and production.
+The build and production runtime target Node.js 22.x. A PostgreSQL database is required for development and production.
 
 ## Installation
 
@@ -52,7 +52,7 @@ Node.js 20.9 is required by Next.js 16. A PostgreSQL database is required for de
 2. Install dependencies:
 
    ```bash
-   npm install
+   npm ci
    ```
 
 3. Create the local environment file:
@@ -63,7 +63,7 @@ Node.js 20.9 is required by Next.js 16. A PostgreSQL database is required for de
 
    On macOS or Linux, use `cp .env.example .env` instead.
 
-4. Set `DATABASE_URL` in `.env` to a PostgreSQL connection string, then generate the Prisma client:
+4. Set `DATABASE_URL` for Prisma Client and `DIRECT_URL` for Prisma CLI commands. For an unpooled local database, both can use the same PostgreSQL connection string. Set the public Supabase variables using your development project, then generate Prisma Client:
 
    ```bash
    npx prisma generate
