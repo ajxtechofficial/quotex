@@ -56,3 +56,12 @@
 5. After an authorized Vercel deployment, verify `/api/health` returns 200 and complete the live acceptance checks in the deployment runbook.
 
 Database migrations are complete. Production launch is pending the browser-role grant cleanup, SSL enforcement, strict Vercel TLS packaging, and live acceptance checks. This phase changed only the approved production schema and this local status document. The existing credentials file, application files, GitHub, Vercel, and Supabase security settings were preserved.
+
+## 2026-12-07 · Production database privilege hardening
+
+Applied the approved SQL from the preceding entry to Supabase project `hpsfetwsndmdsublsdqq` in one transaction as the owner of all seven tables. Revoked `TRUNCATE`, `REFERENCES`, `TRIGGER`, and `MAINTAIN` from `anon` and `authenticated` on the six app tables and `_prisma_migrations`, and removed the matching defaults for future public tables created by this owner.
+
+- A fresh connection confirmed zero effective table or column privileges for either browser role across all seven tables. Both roles received permission-denied errors on all seven read probes. RLS was active for each role on all six app tables. The migration table is protected by its grants. No applicable browser table grants remain in the owner's public or global defaults.
+- The Auth schema, relation and routine permission snapshot matched before and after. The Auth service role retained read and write permissions on users, identities, sessions and refresh tokens. The public Auth signing-key endpoint returned HTTP 200. The Auth health endpoint required an API key (HTTP 401). No production sign-in or signup was exercised.
+- Prisma Client read the production User table through the transaction pooler using certificate verification. All six migration checksums matched and Prisma reported an up-to-date history and zero schema drift. The database operation changed privileges only.
+- Both pooler sessions still reported an unencrypted PostgreSQL-side connection. Source packaging, Vercel configuration, separately approved SSL enforcement, and live acceptance checks are the remaining launch steps.
