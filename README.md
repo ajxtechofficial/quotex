@@ -9,6 +9,8 @@ MyTabs is a self-directed trading journal and analytics platform for Quotex trad
 
 MyTabs is an analytics and record-keeping tool. It does not execute trades, manage funds, or provide financial advice.
 
+Deploying the Supabase branch? Follow the [Vercel deployment guide](docs/DEPLOYMENT.md) for setup, migrations, and launch checks.
+
 ## Features
 
 - Import Quotex trade history from CSV files.
