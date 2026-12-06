@@ -1,7 +1,9 @@
 import { PrismaClient } from "@prisma/client";
+import { runtimeDatasourceUrl } from "./prisma-connection";
 
 const prismaClientSingleton = () => {
-  return new PrismaClient();
+  const datasourceUrl = runtimeDatasourceUrl(process.env.DATABASE_URL);
+  return new PrismaClient(datasourceUrl ? { datasourceUrl } : undefined);
 };
 
 declare global {

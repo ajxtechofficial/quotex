@@ -65,23 +65,23 @@ export default function LoginPage() {
   }
 
   return (
-    <main>
-      <h1>Log in</h1>
+    <main className="glass-panel mx-auto my-auto grid w-[min(26rem,calc(100%-2rem))] gap-4 p-6">
+      <h1 className="text-2xl font-bold">Log in</h1>
       <form onSubmit={handleLogin}>
-        <label>
+        <label className="form-group">
           Email
-          <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          <input className="modal-input" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
         </label>
-        <label>
+        <label className="form-group">
           Password
-          <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+          <input className="modal-input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
         </label>
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={loading}>
+        {error && <p className="mb-4 text-[var(--red)]" role="alert">{error}</p>}
+        <button className="primary-button w-full" type="submit" disabled={loading}>
           {loading ? "Logging in..." : "Log in"}
         </button>
       </form>
-      <button type="button" onClick={handleGoogleLogin} disabled={loading}>
+      <button className="secondary-button w-full" type="button" onClick={handleGoogleLogin} disabled={loading}>
         Continue with Google
       </button>
     </main>
